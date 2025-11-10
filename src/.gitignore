@@ -1,0 +1,36 @@
+# ===========================
+# 🛡️ ARCHIVOS SENSIBLES
+# ===========================
+.env
+.env.local
+*.key
+*.pem
+
+# ===========================
+# 📦 DEPENDENCIAS
+# ===========================
+node_modules/
+package-lock.json
+
+# ===========================
+# ⚙️ BUILD Y LOGS
+# ===========================
+dist/
+build/
+coverage/
+logs/
+*.log
+
+# ===========================
+# 🧠 IDE / EDITOR CONFIG
+# ===========================
+.vscode/
+.idea/
+.DS_Store
+
+# ===========================
+# 🗃️ SISTEMA TEMPORAL
+# ===========================
+*.zip
+*.tmp
+*.bak
