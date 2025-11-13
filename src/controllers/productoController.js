@@ -14,6 +14,11 @@ export const listarProductos = async (req, res) => {
 };
 
 export const crearProducto = async (req, res) => {
+  const { nombre, precio, stock } = req.body;
+  if (!nombre || precio == null || stock == null) {
+    return res.status(400).json({ error: "nombre, precio y stock son requeridos" });
+  }
+
   const nuevo = new Producto(req.body);
   await nuevo.save();
   res.status(201).json(nuevo);
@@ -29,4 +34,40 @@ export const topResenados = async (req, res) => {
     { $project: { producto: 1, avgRating: 1, count: 1 } }
   ]);
   res.json(agg);
+};
+
+export const actualizarProductoParcial = async (req, res) => {
+  const { id } = req.params;
+  const cambios = req.body;
+
+  try {
+    const producto = await Producto.findByIdAndUpdate(id, cambios, {
+      new: true,
+      runValidators: true
+    });
+
+    if (!producto) {
+      return res.status(404).json({ error: "Producto no encontrado" });
+    }
+
+    res.json(producto);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const eliminarProducto = async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const producto = await Producto.findByIdAndDelete(id);
+
+    if (!producto) {
+      return res.status(404).json({ error: "Producto no encontrado" });
+    }
+
+    res.json({ msg: "Producto eliminado correctamente" });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
 };

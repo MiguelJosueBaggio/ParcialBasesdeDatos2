@@ -10,3 +10,39 @@ export const crearCategoria = async (req, res) => {
   await cat.save();
   res.status(201).json(cat);
 };
+
+export const actualizarCategoriaParcial = async (req, res) => {
+  const { id } = req.params;
+  const cambios = req.body;
+
+  try {
+    const categoria = await Categoria.findByIdAndUpdate(id, cambios, {
+      new: true,
+      runValidators: true
+    });
+
+    if (!categoria) {
+      return res.status(404).json({ error: "Categoría no encontrada" });
+    }
+
+    res.json(categoria);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const eliminarCategoria = async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const categoria = await Categoria.findByIdAndDelete(id);
+
+    if (!categoria) {
+      return res.status(404).json({ error: "Categoría no encontrada" });
+    }
+
+    res.json({ msg: "Categoría eliminada correctamente" });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};

@@ -1,67 +1,110 @@
 import Pedido from "../models/Pedido.js";
 import Producto from "../models/Producto.js";
 import Carrito from "../models/Carrito.js";
-import mongoose from "mongoose";
 
 export const crearPedido = async (req, res) => {
-  const { usuario, items, desdeCarrito } = req.body;
+  const usuario = req.user.id;
+  const { items, desdeCarrito } = req.body;
 
-  const session = await mongoose.startSession();
-  session.startTransaction();
   try {
     let itemsParaPedido = [];
 
     if (desdeCarrito) {
-      const carrito = await Carrito.findOne({ usuario }).session(session);
-      if (!carrito || carrito.items.length === 0) throw new Error("Carrito vacío");
-      for (const it of carrito.items) {
-        const prod = await Producto.findById(it.producto).session(session);
-        if (!prod) throw new Error("Producto no encontrado: " + it.producto);
-        if (prod.stock < it.cantidad) throw new Error("Stock insuficiente para " + prod.nombre);
-        itemsParaPedido.push({
-          producto: prod._id,
-          cantidad: it.cantidad,
-          precioUnitario: prod.precio,
-          subtotal: prod.precio * it.cantidad
-        });
-        prod.stock -= it.cantidad;
-        await prod.save({ session });
+      const carrito = await Carrito.findOne({ usuario });
+      if (!carrito || carrito.items.length === 0) {
+        return res.status(400).json({ error: "Carrito vacío" });
       }
-      carrito.items = [];
-      await carrito.save({ session });
-    } else {
-      if (!items || !Array.isArray(items) || items.length === 0) throw new Error("Items requeridos");
-      for (const it of items) {
-        const prod = await Producto.findById(it.producto).session(session);
-        if (!prod) throw new Error("Producto no encontrado: " + it.producto);
-        if (prod.stock < it.cantidad) throw new Error("Stock insuficiente para " + prod.nombre);
+
+      for (const it of carrito.items) {
+        const prod = await Producto.findById(it.producto);
+        if (!prod) return res.status(404).json({ error: `Producto no encontrado: ${it.producto}` });
+        if (prod.stock < it.cantidad) return res.status(400).json({ error: `Stock insuficiente para ${prod.nombre}` });
+
         itemsParaPedido.push({
           producto: prod._id,
           cantidad: it.cantidad,
           precioUnitario: prod.precio,
           subtotal: prod.precio * it.cantidad
         });
+
         prod.stock -= it.cantidad;
-        await prod.save({ session });
+        await prod.save();
+      }
+
+      carrito.items = [];
+      await carrito.save();
+
+    } else {
+      if (!items || !Array.isArray(items) || items.length === 0) {
+        return res.status(400).json({ error: "Items requeridos" });
+      }
+
+      for (const it of items) {
+        const prod = await Producto.findById(it.producto);
+        if (!prod) return res.status(404).json({ error: `Producto no encontrado: ${it.producto}` });
+        if (prod.stock < it.cantidad) return res.status(400).json({ error: `Stock insuficiente para ${prod.nombre}` });
+
+        itemsParaPedido.push({
+          producto: prod._id,
+          cantidad: it.cantidad,
+          precioUnitario: prod.precio,
+          subtotal: prod.precio * it.cantidad
+        });
+
+        prod.stock -= it.cantidad;
+        await prod.save();
       }
     }
 
     const total = itemsParaPedido.reduce((s, i) => s + i.subtotal, 0);
     const pedido = new Pedido({ usuario, items: itemsParaPedido, total });
-    await pedido.save({ session });
-
-    await session.commitTransaction();
-    session.endSession();
+    await pedido.save();
 
     res.status(201).json(pedido);
   } catch (err) {
-    await session.abortTransaction();
-    session.endSession();
     res.status(400).json({ error: err.message });
   }
 };
 
 export const listarPedidos = async (req, res) => {
-  const pedidos = await Pedido.find().populate("usuario", "nombre email").populate("items.producto");
+  const pedidos = await Pedido.find()
+    .populate("usuario", "nombre email")
+    .populate("items.producto");
   res.json(pedidos);
+};
+
+export const actualizarPedidoParcial = async (req, res) => {
+  const { id } = req.params;
+  const cambios = req.body;
+
+  try {
+    const pedido = await Pedido.findByIdAndUpdate(id, cambios, {
+      new: true,
+      runValidators: true
+    });
+
+    if (!pedido) {
+      return res.status(404).json({ error: "Pedido no encontrado" });
+    }
+
+    res.json(pedido);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const eliminarPedido = async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const pedido = await Pedido.findByIdAndDelete(id);
+
+    if (!pedido) {
+      return res.status(404).json({ error: "Pedido no encontrado" });
+    }
+
+    res.json({ msg: "Pedido eliminado correctamente" });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
 };
