@@ -46,3 +46,26 @@ export const eliminarUsuario = async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 };
+
+export const crearAdmin = async (req, res) => {
+  try {
+    const { nombre, email, password, direccion, telefono } = req.body;
+
+    const existe = await Usuario.findOne({ email });
+    if (existe) return res.status(400).json({ error: "Email ya registrado" });
+
+    const nuevoAdmin = new Usuario({
+      nombre,
+      email,
+      password,
+      direccion,
+      telefono,
+      rol: "admin"
+    });
+
+    await nuevoAdmin.save();
+    res.status(201).json({ msg: "Administrador creado correctamente", id: nuevoAdmin._id });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};

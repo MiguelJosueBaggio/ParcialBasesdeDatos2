@@ -1,8 +1,11 @@
 import express from "express";
-import { listarUsuarios, crearUsuario, actualizarUsuario, eliminarUsuario } from "../controllers/usuarioController.js";
+import { listarUsuarios, crearUsuario, actualizarUsuario, eliminarUsuario, crearAdmin } from "../controllers/usuarioController.js";
+import { verificarAdmin } from "../middleware/verificarAdmin.js";
+import { verificarToken } from "../middleware/authMiddleware.js";
 const router = express.Router();
-router.get("/", listarUsuarios);
+router.get("/", verificarToken, verificarAdmin, listarUsuarios);
 router.post("/", crearUsuario);
-router.put("/:id", actualizarUsuario);
-router.delete("/:id", eliminarUsuario);
+router.put("/:id", verificarToken, actualizarUsuario);
+router.delete("/:id", verificarToken, verificarAdmin, eliminarUsuario);
+router.post("/crearAdmin", verificarToken, verificarAdmin, crearAdmin);
 export default router;

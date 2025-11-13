@@ -1,8 +1,10 @@
 import express from "express";
+import { verificarToken } from "../middleware/authMiddleware.js";
+import { verificarAdmin } from "../middleware/verificarAdmin.js";
 import { listarCategorias, crearCategoria, actualizarCategoriaParcial, eliminarCategoria } from "../controllers/categoriaController.js";
 const router = express.Router();
-router.get("/", listarCategorias);
-router.post("/", crearCategoria);
-router.patch("/:id", actualizarCategoriaParcial);
-router.delete("/:id", eliminarCategoria);
+router.get("/", verificarToken, listarCategorias);
+router.post("/", verificarToken, verificarAdmin, crearCategoria);
+router.patch("/:id", verificarToken, verificarAdmin, actualizarCategoriaParcial);
+router.delete("/:id", verificarToken, verificarAdmin, eliminarCategoria);
 export default router;

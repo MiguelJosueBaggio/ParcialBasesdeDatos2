@@ -9,13 +9,13 @@ export const crearPedido = async (req, res) => {
   try {
     let itemsParaPedido = [];
 
-    if (desdeCarrito) {
+    if (desdeCarrito) { //si hay carrito
       const carrito = await Carrito.findOne({ usuario });
       if (!carrito || carrito.items.length === 0) {
         return res.status(400).json({ error: "Carrito vacío" });
       }
 
-      for (const it of carrito.items) {
+      for (const it of carrito.items) { //recorre items de carrito y verifica si hay producto o stock
         const prod = await Producto.findById(it.producto);
         if (!prod) return res.status(404).json({ error: `Producto no encontrado: ${it.producto}` });
         if (prod.stock < it.cantidad) return res.status(400).json({ error: `Stock insuficiente para ${prod.nombre}` });
@@ -34,12 +34,12 @@ export const crearPedido = async (req, res) => {
       carrito.items = [];
       await carrito.save();
 
-    } else {
-      if (!items || !Array.isArray(items) || items.length === 0) {
+    } else { //si no hay carrito
+      if (!items || !Array.isArray(items) || items.length === 0) { //si no hay items
         return res.status(400).json({ error: "Items requeridos" });
       }
 
-      for (const it of items) {
+      for (const it of items) { //recorre items y verifica si hay stock o producto
         const prod = await Producto.findById(it.producto);
         if (!prod) return res.status(404).json({ error: `Producto no encontrado: ${it.producto}` });
         if (prod.stock < it.cantidad) return res.status(400).json({ error: `Stock insuficiente para ${prod.nombre}` });
@@ -56,7 +56,7 @@ export const crearPedido = async (req, res) => {
       }
     }
 
-    const total = itemsParaPedido.reduce((s, i) => s + i.subtotal, 0);
+    const total = itemsParaPedido.reduce((s, i) => s + i.subtotal, 0); //recorre el array y obtiene el total
     const pedido = new Pedido({ usuario, items: itemsParaPedido, total });
     await pedido.save();
 

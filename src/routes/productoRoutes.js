@@ -1,9 +1,11 @@
 import express from "express";
+import { verificarToken } from "../middleware/authMiddleware.js";
+import { verificarAdmin } from "../middleware/verificarAdmin.js";
 import { listarProductos, crearProducto, topResenados, actualizarProductoParcial, eliminarProducto } from "../controllers/productoController.js";
 const router = express.Router();
-router.get("/", listarProductos);
-router.post("/", crearProducto);
-router.get("/top-reseñados", topResenados);
-router.patch("/:id", actualizarProductoParcial);
-router.delete("/:id", eliminarProducto);  
+router.get("/", verificarToken, listarProductos);
+router.post("/", verificarToken, verificarAdmin, crearProducto);
+router.get("/top-reseñados", verificarToken, topResenados);
+router.patch("/:id", verificarToken, verificarAdmin, actualizarProductoParcial);
+router.delete("/:id", verificarToken, verificarAdmin, eliminarProducto);  
 export default router;
